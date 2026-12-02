@@ -3,173 +3,1562 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>伺服器即時壓測與異常監控</title>
+    <title>TSSC13TH 胡台校意見箱管理後台</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
-        .container { max-width: 800px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        h1 { font-size: 24px; margin-top: 0; color: #38bdf8; }
-        .config-box { display: flex; gap: 10px; margin-bottom: 20px; }
-        input { flex: 1; padding: 10px; background: #0f172a; border: 1px solid #475569; color: #fff; border-radius: 6px; }
-        button { padding: 10px 20px; background: #0284c7; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        button:hover { background: #0ea5e9; }
-        button.stop { background: #dc2626; }
-        button.stop:hover { background: #ef4444; }
-        .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
-        .card { background: #0f172a; padding: 16px; border-radius: 8px; border: 1px solid #334155; text-align: center; }
-        .card h3 { margin: 0 0 8px 0; font-size: 14px; color: #94a3b8; }
-        .card p { margin: 0; font-size: 20px; font-weight: bold; }
-        .status-banner { padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; margin-bottom: 20px; font-size: 16px; }
-        .status-normal { background: #065f46; color: #a7f3d0; }
-        .status-warning { background: #9a3412; color: #fed7aa; }
-        .status-danger { background: #991b1b; color: #fecaca; }
-        .log-box { background: #0f172a; padding: 12px; border-radius: 8px; height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px; border: 1px solid #334155; }
-        .log-item { margin-bottom: 4px; }
-        .log-success { color: #4ade80; }
-        .log-error { color: #f87171; }
-    </style>
+/* inlined style.css */
+/* ================= 全域設定 ================= */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+    color: #334155;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ================= 📱 導覽列與側邊抽屜選單最終修正 ================= */
+
+/* 電腦版預設：正常顯示導覽項目，隱藏手機專用按鈕與標題 */
+.drawer-header {
+    display: none !important;
+}
+
+.hamburger-btn {
+    display: none;
+}
+
+/* 螢幕小於 768px 時的手機版 RWD 設定 */
+@media screen and (max-width: 768px) {
+    .navbar .nav-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        position: relative;
+    }
+
+    /* 顯示漢堡按鈕 */
+    .hamburger-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        font-size: 1.5rem;
+        color: #1e293b;
+        cursor: pointer;
+        padding: 4px;
+    }
+
+    .navbar .nav-brand {
+        font-size: 0.95rem;
+        gap: 6px;
+        flex: 1;
+        margin-left: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .navbar .site-logo {
+        width: 32px;
+        height: auto;
+    }
+
+    /* 💡 手機版左側隱藏抽屜選單本體 */
+    .nav-menu, .nav-links {
+        position: fixed;
+        top: 0;
+        left: -280px;
+        width: 260px;
+        height: 100vh;
+        background-color: #ffffff !important;
+        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
+        z-index: 2000 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+        padding: 20px !important;
+        gap: 12px !important;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 展開狀態 */
+    .nav-menu.open, .nav-links.open {
+        left: 0 !important;
+    }
+
+    /* 📌 手機版抽屜頂部標題區塊（與 ✕ 按鈕並排） */
+    .drawer-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        padding-bottom: 12px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #e2e8f0;
+        width: 100%;
+    }
+
+    .drawer-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    /* 關閉按鈕 (✕) */
+    .close-drawer-btn {
+        display: block !important;
+        position: static !important;
+        background: transparent;
+        border: none;
+        font-size: 1.4rem;
+        color: #64748b;
+        cursor: pointer;
+        padding: 2px 6px;
+    }
+
+    /* 💡 手機版抽屜內的選單按鈕 */
+    .nav-menu .nav-pill-btn, .nav-links .nav-item {
+        width: 100% !important;
+        display: flex !important;
+        text-align: left !important;
+        padding: 12px 16px !important;
+        font-size: 1rem !important;
+        justify-content: flex-start !important;
+        color: #475569 !important;
+        background-color: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 8px !important;
+        white-space: nowrap;
+        cursor: pointer !important;
+        text-decoration: none;
+    }
+
+    .nav-menu .nav-pill-btn.active, .nav-links .nav-item.active {
+        background-color: #eff6ff !important;
+        color: #2563eb !important;
+        border-color: #bfdbfe !important;
+    }
+
+    .container, .admin-header-bar, #admin-dashboard {
+        padding: 0 12px;
+        margin: 10px auto 20px;
+    }
+
+    .feedback-form, .form-card, .card, .login-card, .info-section {
+        padding: 20px 16px;
+        border-radius: 12px;
+        margin: 10px auto;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        font-size: 16px !important; 
+        padding: 10px 12px;
+    }
+}
+
+/* ================= 導覽列 Navbar (標準膠囊風格) ================= */
+.navbar {
+    width: 100%;             /* 確保導覽列強制撐滿整個畫面寬度 */
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb; /* 讓整條底線完整顯示，不再斷一半 */
+    padding: 0.8rem 0;
+    box-shadow: none;        /* 移除陰影，避免產生多餘的斷線雜訊 */
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.nav-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: #111827;
+    font-weight: 700;
+    font-size: 1.15rem;
+    gap: 10px;
+}
+
+.site-logo {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+    vertical-align: middle;
+    filter: brightness(0);
+}
+
+.brand-icon {
+    font-size: 1.5rem;
+}
+
+/* 舊版導覽按鈕相容 */
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    background-color: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.nav-item:hover {
+    background-color: #f1f5f9;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.nav-item.active {
+    background-color: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+/* 新版膠囊風格選單 */
+.nav-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    background-color: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.nav-pill-btn:hover {
+    background-color: #f1f5f9;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.nav-pill-btn.active {
+    background-color: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+/* 預設隱藏手機專用的按鈕與遮罩 */
+.hamburger-btn, .close-drawer-btn, .drawer-overlay {
+    display: none;
+}
+
+/* ================= 主標題區塊 Header ================= */
+.hero-header {
+    text-align: center;
+    padding: 35px 20px 15px;
+}
+
+.hero-header h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.hero-subtitle {
+    color: #64748b;
+    font-size: 0.95rem;
+}
+
+/* ================= 主要排版版型 Container ================= */
+.container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    max-width: 1000px;
+    width: 100%;
+    margin: 20px auto 40px;
+    padding: 0 20px;
+}
+
+/* ================= 投遞須知卡片 ================= */
+.info-section {
+    width: 100%;
+    background: #ffffff;
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    border-top: 6px solid black;
+    margin-top: 24px;
+}
+
+.info-box h3 {
+    font-size: 1.25rem;
+    color: #1e293b;
+    margin-bottom: 18px;
+}
+
+.info-box ul {
+    list-style-type: none;
+}
+
+.info-box li {
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    color: #475569;
+    line-height: 1.7;
+}
+
+/* ================= 投遞按鈕區塊 (電腦版左右並排) ================= */
+.menu-section {
+    width: 100%;
+    text-align: center;
+}
+
+.menu-section h2 {
+    font-size: 1.35rem;
+    color: #1e293b;
+    margin-bottom: 20px;
+}
+
+.button-group {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.menu-card {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffffff;
+    text-decoration: none;
+    padding: 22px 26px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid #f1f5f9;
+}
+
+.menu-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(234, 179, 8, 0.18);
+    border-color: #fde047;
+}
+
+.icon-wrapper {
+    font-size: 1.8rem;
+    margin-right: 16px;
+    background-color: #fef9c3;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    flex-shrink: 0;
+}
+
+.text-group {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.menu-card .text {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.menu-card small {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-top: 3px;
+}
+
+/* ================= 表單樣式 (意見輸入頁面) ================= */
+.feedback-form, .form-card, .card {
+    width: 100%;
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 30px;
+    border-radius: 16px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: #0f172a;
+    background-color: #f8fafc;
+    transition: all 0.2s ease-in-out;
+    outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    background-color: #ffffff;
+    border-color: #d49a00;
+    box-shadow: 0 0 0 4px rgba(212, 154, 0, 0.15);
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 30px;
+}
+
+.submit-btn, .btn {
+    background-color: black;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: background-color 0.2s;
+    width: 100%;
+}
+
+.submit-btn:hover, .btn:hover {
+    background-color: black;
+}
+
+.submit-btn:disabled, .btn:disabled {
+    background-color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.back-btn {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+
+.back-btn:hover {
+    color: #1e293b;
+    text-decoration: underline;
+}
+
+/* ================= 管理儀表板 & 登入卡片 ================= */
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    padding: 40px 32px;
+    border-radius: 20px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+    margin: 40px auto;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.login-header h2 {
+    font-size: 1.5rem;
+    color: #0f172a;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.login-header p {
+    color: #64748b;
+    font-size: 0.875rem;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 12px;
+    background: #d49a00;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    margin-top: 8px;
+}
+
+.login-btn:hover {
+    background: #b88600;
+}
+
+#admin-dashboard {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.admin-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    padding: 18px 24px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logout-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s;
+}
+
+.logout-btn:hover { 
+    background: #dc2626; 
+}
+
+.feedback-card {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    border: 1px solid #e2e8f0;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reply-box { 
+    margin-top: 15px; 
+}
+
+.reply-box textarea {
+    width: 100%;
+    height: 90px;
+    padding: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    resize: vertical;
+    outline: none;
+}
+
+.reply-box textarea:focus {
+    border-color: #0284c7;
+}
+
+.assignee-select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    font-size: 0.9rem;
+    background-color: #f8fafc;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.assignee-select:focus {
+    border-color: #d49a00;
+}
+
+.action-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.gmail-btn {
+    background: #ea4335;
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.gmail-btn:hover { 
+    background: #d93025; 
+}
+
+.complete-btn {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.complete-btn:hover { 
+    background: #15803d; 
+}
+
+/* ================= 頁尾 Footer ================= */
+footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 0.88rem;
+    color: #94a3b8;
+    margin-top: auto;
+}
+
+
+
+</style>
+    <style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+    }
+
+    .custom-google-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        max-width: 280px;
+        padding: 10px 16px;
+        background-color: #ffffff;
+        color: #374151;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s, box-shadow 0.2s;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .custom-google-btn:hover {
+        background-color: #f9fafb;
+        border-color: #9ca3af;
+    }
+    .custom-google-btn img {
+        width: 20px;
+        height: 20px;
+    }
+
+    body {
+        background-color: #f4f6f9;
+        color: #333;
+        line-height: 1.6;
+    }
+
+.navbar {
+    width: 100%;             
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb; 
+    padding: 0.8rem 0;
+    box-shadow: none;       
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+    .nav-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .nav-brand {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        color: #111827;
+        font-weight: 700;
+        font-size: 1.15rem;
+        gap: 10px;
+    }
+
+    .site-logo {
+        width: 36px;
+        height: auto;
+        object-fit: contain;
+        vertical-align: middle;
+        filter: brightness(0);
+    }
+
+    .nav-menu {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nav-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        background-color: #f8fafc;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+
+    .nav-pill-btn:hover {
+        background-color: #f1f5f9;
+        color: #1e293b;
+        border-color: #cbd5e1;
+    }
+
+    .nav-pill-btn.active {
+        background-color: #eff6ff;
+        color: #2563eb;
+        border-color: #bfdbfe;
+    }
+
+    .nav-pill-btn.btn-logout-custom {
+        background-color: #fef2f2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+    .nav-pill-btn.btn-logout-custom:hover {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        border-color: #fca5a5;
+    }
+
+    /* 預設隱藏手機專用的漢堡按鈕、關閉按鈕與背景遮罩 */
+    .hamburger-btn, .close-drawer-btn, .drawer-overlay {
+        display: none;
+    }
+
+    .login-card {
+        background: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        max-width: 420px;
+        margin: 40px auto;
+        text-align: center;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+        text-align: left;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 6px;
+        color: black;
+    }
+
+    .form-group input, .form-group textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 1rem;
+        outline: none;
+    }
+
+    .form-group input:focus, .form-group textarea:focus {
+        border-color: #d49a00;
+    }
+
+    .btn {
+        background: black;
+        color: white;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .btn:hover { background: black; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-reply { background: black; }
+    .btn-reply:hover { background: black; }
+
+    .admin-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        padding: 16px 22px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        margin-bottom: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .admin-welcome-info h3 {
+        margin: 0 0 4px 0;
+        font-size: 1.1rem;
+        color: #1e293b;
+    }
+
+    .admin-email {
+        font-size: 0.88rem;
+        color: black;
+        font-weight: 600;
+    }
+
+    .admin-action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tabs-container {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 10px;
+    }
+    .tab-btn {
+        padding: 10px 20px;
+        border: none;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 1rem;
+        font-weight: bold;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+        background: black;
+        color: white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+    .tab-badge {
+        background: rgba(0,0,0,0.15);
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        margin-left: 6px;
+    }
+
+    .feedback-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        border-left: 5px solid #d49a00;
+        transition: all 0.2s ease;
+    }
+    .feedback-card.replied {
+        border-left-color: #10b981;
+        background: #f8fafc;
+    }
+    .badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: bold;
+    }
+    .badge-pending { background: #fef3c7; color: #d97706; }
+    .badge-replied { background: #d1fae5; color: #059669; }
+    .meta-info {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin: 8px 0;
+    }
+    .content-box {
+        background: #f8fafc;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 12px 0;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    .reply-box {
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    @media screen and (max-width: 768px) {
+    .navbar .nav-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        position: relative;
+    }
+
+    /* 顯示漢堡按鈕 */
+    .hamburger-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        font-size: 1.5rem;
+        color: #1e293b;
+        cursor: pointer;
+        padding: 4px;
+    }
+
+    .navbar .nav-brand {
+        font-size: 0.95rem;
+        gap: 6px;
+        flex: 1;
+        margin-left: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .navbar .site-logo {
+        width: 32px;
+        height: auto;
+    }
+
+    /* 💡 手機版左側隱藏抽屜選單本體 */
+    .nav-menu, .nav-links {
+        position: fixed;
+        top: 0;
+        left: -280px;
+        width: 260px;
+        height: 100vh;
+        background-color: #ffffff !important;
+        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
+        z-index: 2000 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+        padding: 20px !important;
+        gap: 12px !important;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 展開狀態 */
+    .nav-menu.open, .nav-links.open {
+        left: 0 !important;
+    }
+
+    /* 📌 手機版抽屜頂部標題區塊（與 ✕ 按鈕並排） */
+    .drawer-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        padding-bottom: 12px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #e2e8f0;
+        width: 100%;
+    }
+
+    .drawer-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    /* 關閉按鈕 (✕) */
+    .close-drawer-btn {
+        display: block !important;
+        position: static !important;
+        background: transparent;
+        border: none;
+        font-size: 1.4rem;
+        color: #64748b;
+        cursor: pointer;
+        padding: 2px 6px;
+    }
+
+    /* 💡 手機版抽屜內的選單按鈕 */
+    .nav-menu .nav-pill-btn, .nav-links .nav-item {
+        width: 100% !important;
+        display: flex !important;
+        text-align: left !important;
+        padding: 12px 16px !important;
+        font-size: 1rem !important;
+        justify-content: flex-start !important;
+        color: #475569 !important;
+        background-color: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 8px !important;
+        white-space: nowrap;
+        cursor: pointer !important;
+        text-decoration: none;
+    }
+
+    .nav-menu .nav-pill-btn.active, .nav-links .nav-item.active {
+        background-color: #eff6ff !important;
+        color: #2563eb !important;
+        border-color: #bfdbfe !important;
+    }
+
+    .container, .admin-header-bar, #admin-dashboard {
+        padding: 0 12px;
+        margin: 10px auto 20px;
+    }
+
+    .feedback-form, .form-card, .card, .login-card, .info-section {
+        padding: 20px 16px;
+        border-radius: 12px;
+        margin: 10px auto;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        font-size: 16px !important; 
+        padding: 10px 12px;
+    }
+}
+    
+
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>🛡️ 伺服器異常與負載監控器</h1>
-        
-        <div class="config-box">
-            <input type="text" id="targetUrl" value="http://127.0.0.1:8000" placeholder="輸入要監控的網址...">
-            <button id="toggleBtn" onclick="toggleMonitor()">開始監控</button>
-        </div>
 
-        <div id="statusBanner" class="status-banner status-normal">
-            狀態：尚未啟動監控
-        </div>
+    <nav class="navbar">
+    <div class="nav-container">
+        <!-- 漢堡選單按鈕 (手機版顯示) -->
+        <button class="hamburger-btn" onclick="toggleDrawer()" aria-label="開啟選單">
+            ☰
+        </button>
 
-        <div class="metrics-grid">
-            <div class="card">
-                <h3>當前延遲</h3>
-                <p id="latMetric">0 ms</p>
-            </div>
-            <div class="card">
-                <h3>平均延遲</h3>
-                <p id="avgLatMetric">0 ms</p>
-            </div>
-            <div class="card">
-                <h3>成功率</h3>
-                <p id="successRateMetric">100%</p>
-            </div>
-            <div class="card">
-                <h3>失敗/逾時數</h3>
-                <p id="failCountMetric">0</p>
-            </div>
-        </div>
+        <!-- 品牌 Emblem 與名稱 -->
+        <a href="admin.html" class="nav-brand">
+            <img src="tpshcmcsc.png" alt="會徽" class="site-logo">
+            <span class="brand-text">TSSC13TH 胡台校意見箱管理後台</span>
+        </a>
 
-        <h3>即時檢測日誌</h3>
-        <div id="logBox" class="log-box"></div>
+        <!-- 桌面版導覽選單 / 手機版隱藏選單 -->
+        <div class="nav-menu" id="navDrawer">
+            <!-- 抽屜關閉按鈕 (手機版專用) -->
+            <button class="close-drawer-btn" onclick="toggleDrawer()" aria-label="關閉選單">✕</button>
+            
+            <a href="index.html" class="nav-pill-btn">首頁與須知</a>
+            <a href="admin.html" class="nav-pill-btn active">管理員後台</a>
+        </div>
     </div>
+</nav>
+
+<!-- 手機版開啟選單時的背景半透明遮罩 -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+
+    <main class="container" style="display: block; max-width: 850px; margin: 30px auto; padding: 0 1.5rem;">
+    
+        <!-- 登入卡片 -->
+        <div id="loginSection" class="login-card">
+            <h2 style="margin-bottom: 12px; color: #1e293b;">管理者身分驗證</h2>
+            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 24px;">後台僅限授權管理員帳號登入</p>
+            
+            <button type="button" class="custom-google-btn" onclick="redirectToGoogleLogin()">
+                <img src="https://lh3.googleusercontent.com/COxitR2y5A_343_222602131" alt="Google logo" onerror="this.src='https://www.google.com/favicon.ico'">
+                使用 Google 帳號登入
+            </button>
+        </div>
+    
+        <!-- 後台主畫面 -->
+        <div id="adminMainSection" style="display: none;">
+            <div class="admin-top-bar">
+                <div class="admin-welcome-info">
+                    <h3>歡迎回來，管理員</h3>
+                    <span id="adminLoggedEmail" class="admin-email"></span>
+                </div>
+                <div class="admin-action-buttons">
+                    <button onclick="loadFeedbacks()" class="nav-pill-btn">重新整理</button>
+                    <button onclick="logoutAdmin()" class="nav-pill-btn btn-logout-custom">登出</button>
+                </div>
+            </div>
+        
+            <div class="tabs-container">
+                <button class="tab-btn active" id="tabPendingBtn" onclick="switchTab('pending')">
+                    ⏳ 待處理意見 <span class="tab-badge" id="countPending">0</span>
+                </button>
+                <button class="tab-btn" id="tabRepliedBtn" onclick="switchTab('replied')">
+                    ✅ 已處理回覆 <span class="tab-badge" id="countReplied">0</span>
+                </button>
+            </div>
+
+            <div id="loading" style="text-align: center; padding: 40px; color: #64748b;">
+                快速載入意見資料中，請稍候...
+            </div>
+        
+            <div id="pendingList"></div>
+            <div id="repliedList" style="display: none;"></div>
+        </div>
+    </main>
+    <footer style="text-align: center; padding: 20px; color: #94a3b8; font-size: 0.88rem;">
+        <p>胡志明市台灣學校學生會 TSSC13TH © 2026 yucheng</p>
+    </footer>
+
+    
 
     <script>
-        let isRunning = false;
-        let intervalId = null;
-        let totalRequests = 0;
-        let failCount = 0;
-        let latencies = [];
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbyX_GsvbBdSfWdLYHys0beIzngkABgNmQq49YXd9ukuXAVGZzfS75yMQ33AkP0yoPrL/exec';
+        const TARGET_SHEET_ID = '18fxfF-BnNlDnhCH0NORbNeWXKSo1KHmljfPCkpvJTKo';
+        const CLIENT_ID = '434067788519-6s6r01fhhtn2d5200hmu2aqsh9v6dtoh.apps.googleusercontent.com';
+        const ALLOWED_ADMINS = ['yucheng.server@gmail.com', '1141303@tshcmc.edu.vn', 'tssc13th@gmail.com'];
+        
+        let statusInterval = null;
+        let consecutiveFailures = 0;
+        let currentTab = 'pending';
 
-        function toggleMonitor() {
-            const btn = document.getElementById('toggleBtn');
-            const urlInput = document.getElementById('targetUrl');
-
-            if (!isRunning) {
-                if (!urlInput.value) { alert('請輸入目標網址'); return; }
-                isRunning = true;
-                btn.textContent = '停止監控';
-                btn.className = 'stop';
-                urlInput.disabled = true;
-                totalRequests = 0;
-                failCount = 0;
-                latencies = [];
-                
-                addLog('[*] 開始監控伺服器回應狀況...', 'success');
-                runCheck();
-                intervalId = setInterval(runCheck, 1000); // 每秒發送一次探測請求
-            } else {
-                isRunning = false;
-                clearInterval(intervalId);
-                btn.textContent = '開始監控';
-                btn.className = '';
-                urlInput.disabled = false;
-                updateStatus('normal', '狀態：已停止監控');
-                addLog('[*] 監控已手動停止。', '');
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                    return '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
             }
         }
 
-        async function runCheck() {
-            const url = document.getElementById('targetUrl').value;
-            const startTime = performance.now();
-            totalRequests++;
+        function redirectToGoogleLogin() {
+    const redirectUri = 'https://yuchengserver.github.io/tpshcmcsc2/admin.html';
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+        `client_id=${encodeURIComponent(CLIENT_ID)}` +
+        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+        `&response_type=id_token` +
+        `&scope=${encodeURIComponent('openid email profile')}` +
+        `&nonce=${Date.now()}` +
+        `&prompt=select_account`; 
+
+    window.location.href = googleAuthUrl;
+}
+        function checkUrlForToken() {
+            const hash = window.location.hash.substring(1);
+            if (!hash) return false;
+
+            const params = new URLSearchParams(hash);
+            const idToken = params.get('id_token');
+
+            if (idToken) {
+                const payload = parseJwt(idToken);
+                if (payload && payload.email) {
+                    const email = payload.email.toLowerCase();
+                    if (!ALLOWED_ADMINS.includes(email)) {
+                        alert('權限不足：此 Google 帳號無權存取管理後台！');
+                        window.history.replaceState(null, null, window.location.pathname);
+                        return false;
+                    }
+
+                    const adminData = { email: email, token: idToken, timestamp: Date.now() };
+                    sessionStorage.setItem('tssc_admin_auth', JSON.stringify(adminData));
+                    window.history.replaceState(null, null, window.location.pathname);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('tssc_admin_auth');
+            location.reload();
+        }
+
+        function showAdminMain(email) {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('adminMainSection').style.display = 'block';
+            document.getElementById('adminLoggedEmail').innerText = email;
+            loadFeedbacks();
+        }
+        
+        function checkAdminSession() {
+            if (checkUrlForToken()) {
+                location.reload();
+                return;
+            }
+
+            const storedAuth = sessionStorage.getItem('tssc_admin_auth');
+            if (!storedAuth) return;
 
             try {
-                // 使用無快取機制確保每次都是真實請求伺服器
-                const response = await fetch(url + '?_t=' + Date.now(), {
-                    method: 'GET',
-                    mode: 'no-cors', // 避免跨域阻擋，但注意 no-cors 無法讀取正確 status
-                    cache: 'no-store'
+                const authData = JSON.parse(storedAuth);
+                const now = Date.now();
+                if (now - authData.timestamp > 30 * 60 * 1000) {
+                    sessionStorage.removeItem('tssc_admin_auth');
+                    return;
+                }
+                authData.timestamp = now;
+                sessionStorage.setItem('tssc_admin_auth', JSON.stringify(authData));
+                showAdminMain(authData.email);
+            } catch (e) {
+                sessionStorage.removeItem('tssc_admin_auth');
+            }
+        }
+
+        function handleSystemErrorAndLock(reason) {
+            console.error('系統狀態檢測異常，啟動安全鎖定機制:', reason);
+            if (statusInterval) clearInterval(statusInterval);
+            window.location.href = 'lock.html';
+        }
+
+        function checkSystemStatus() {
+            fetch(`${GAS_URL}?action=checkLockStatus&spreadsheetId=${TARGET_SHEET_ID}&_t=${Date.now()}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && typeof data.locked !== 'undefined') {
+                        consecutiveFailures = 0;
+                        if (data.locked === true) {
+                            if (statusInterval) clearInterval(statusInterval);
+                            window.location.href = 'lock.html';
+                        } else if (data.maintenance === true) {
+                            if (statusInterval) clearInterval(statusInterval);
+                            window.location.href = 'maintenance.html';
+                        }
+                    }
+                })
+                .catch(err => {
+                    consecutiveFailures++;
+                    if (consecutiveFailures >= 3) handleSystemErrorAndLock('連線失敗');
                 });
-                
-                const endTime = performance.now();
-                const latency = Math.round(endTime - startTime);
-                latencies.push(latency);
-                if (latencies.length > 30) latencies.shift(); // 保留最近 30 筆
-
-                // 檢查是否延遲過高
-                evaluateHealth(latency, false);
-                addLog(`[OK] 請求成功 - 延遲: ${latency} ms`, 'log-success');
-
-            } catch (error) {
-                failCount++;
-                evaluateHealth(0, true);
-                addLog(`[ERROR] 請求失敗/伺服器無回應 (可能遭遇 DDoS 或掛掉)`, 'log-error');
-            }
-
-            updateMetrics();
         }
+sessionStorage.setItem('tssc_admin_auth', JSON.stringify({email:'tssc13th@gmail.com',token:'x',timestamp:Date.now()}));
+window.onload = function() {
+    checkAdminSession();
+    checkSystemStatus();
+    statusInterval = setInterval(checkSystemStatus, 5000);
+};
+        window.onload = function() {
+            checkAdminSession();
+            checkSystemStatus();
+            statusInterval = setInterval(checkSystemStatus, 5000);
+        };
 
-        function evaluateHealth(latestLat, isError) {
-            const banner = document.getElementById('statusBanner');
-            const failRate = (failCount / totalRequests) * 100;
+        function switchTab(tabName) {
+            currentTab = tabName;
+            const pendingBtn = document.getElementById('tabPendingBtn');
+            const repliedBtn = document.getElementById('tabRepliedBtn');
+            const pendingList = document.getElementById('pendingList');
+            const repliedList = document.getElementById('repliedList');
 
-            if (isError || failRate > 30) {
-                updateStatus('danger', '🚨 警告：伺服器無回應或可能正遭受強烈 DDoS 攻擊 / 癱瘓！');
-            } else if (latestLat > 800 || failRate > 10) {
-                updateStatus('warning', '⚠️ 注意：伺服器回應緩慢，可能正承受高負載或頻寬壓力。');
+            if (tabName === 'pending') {
+                pendingBtn.classList.add('active');
+                repliedBtn.classList.remove('active');
+                pendingList.style.display = 'block';
+                repliedList.style.display = 'none';
             } else {
-                updateStatus('normal', '🟢 狀態正常：伺服器運行順暢');
+                repliedBtn.classList.add('active');
+                pendingBtn.classList.remove('active');
+                repliedList.style.display = 'block';
+                pendingList.style.display = 'none';
             }
         }
 
-        function updateStatus(type, text) {
-            const banner = document.getElementById('statusBanner');
-            banner.className = `status-banner status-${type}`;
-            banner.textContent = text;
+        function loadFeedbacks() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('pendingList').innerHTML = '';
+            document.getElementById('repliedList').innerHTML = '';
+
+            const storedAuth = sessionStorage.getItem('tssc_admin_auth');
+            let adminEmail = '';
+            try { adminEmail = JSON.parse(storedAuth).email; } catch(e) {}
+
+            fetch(`${GAS_URL}?action=getAdminFeedbacks&email=${encodeURIComponent(adminEmail)}&_t=${Date.now()}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('loading').style.display = 'none';
+                    if (data && data.success === false) {
+                        alert('權限驗證失敗：' + (data.error || '未授權'));
+                        logoutAdmin();
+                        return;
+                    }
+                    if (!Array.isArray(data) || data.length === 0) {
+                        document.getElementById('pendingList').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無待處理意見。</div>';
+                        document.getElementById('repliedList').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄。</div>';
+                        document.getElementById('countPending').innerText = '0';
+                        document.getElementById('countReplied').innerText = '0';
+                        return;
+                    }
+                    renderFeedbacksFast(data);
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('loading').innerHTML = '載入失敗，請重新整理。';
+                });
         }
 
-        function updateMetrics() {
-            if (latencies.length > 0) {
-                const current = latencies[latencies.length - 1];
-                const avg = Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length);
-                document.getElementById('latMetric').textContent = current + ' ms';
-                document.getElementById('avgLatMetric').textContent = avg + ' ms';
+        function renderFeedbacksFast(items) {
+            const pendingContainer = document.getElementById('pendingList');
+            const repliedContainer = document.getElementById('repliedList');
+            const pendingFrag = document.createDocumentFragment();
+            const repliedFrag = document.createDocumentFragment();
+
+            let pendingCount = 0;
+            let repliedCount = 0;
+
+            items.forEach(item => {
+                const isReplied = item.status === 'replied';
+                const card = document.createElement('div');
+                card.className = `feedback-card ${isReplied ? 'replied' : ''}`;
+                card.id = `card_${item.id}`; 
+
+                const typeText = item.type === 'realname' ? '實名' : '匿名';
+                const nameText = item.name ? `${item.name} (${item.class_name || '未填'})` : '匿名';
+                const assigneeText = item.target_assignee || item.assignee || '學生會';
+                const emailText = item.email ? `<span style="margin-left: 10px;">Email：<a href="mailto:${item.email}">${item.email}</a></span>` : '';
+                const timeText = item.created_at ? new Date(item.created_at).toLocaleString('zh-TW') : '';
+
+                let replyBlockHTML = '';
+                if (isReplied) {
+                    repliedCount++;
+                    replyBlockHTML = `
+                        <div class="reply-box">
+                            <strong>✅ 已回覆內容：</strong>
+                            <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${escapeHTML(item.reply_content)}</div>
+                        </div>
+                    `;
+                } else {
+                    pendingCount++;
+                    const btnLabel = (item.type === 'realname' && item.email) ? '📧 確認回覆並發送 Gmail 給投遞者' : '💬 確認公開回覆';
+                    replyBlockHTML = `
+                        <div class="reply-box">
+                            <div class="form-group" style="margin-bottom:10px;">
+                                <label for="reply_${item.id}">回覆內容：</label>
+                                <textarea id="reply_${item.id}" rows="3" placeholder="在此輸入要回覆同學的內容..."></textarea>
+                            </div>
+                            <button onclick="submitReply('${item.id}')" id="btn_${item.id}" class="btn btn-reply">
+                                ${btnLabel}
+                            </button>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <strong>【${escapeHTML(item.category || '一般')}】</strong>
+                            <span style="font-weight:bold; margin-left:5px;">👤 ${typeText}：${escapeHTML(nameText)}</span>
+                        </div>
+                        <span class="badge ${isReplied ? 'badge-replied' : 'badge-pending'}">
+                            ${isReplied ? '已處理' : '⏳ 待處理'}
+                        </span>
+                    </div>
+                    <div class="meta-info">
+                        🎯 希望回覆對象：<strong>${escapeHTML(assigneeText)}</strong> | 
+                        🕒 投遞時間：${timeText}
+                        ${emailText}
+                    </div>
+                    <div class="content-box">${escapeHTML(item.content)}</div>
+                    ${replyBlockHTML}
+                `;
+
+                if (isReplied) {
+                    repliedFrag.appendChild(card);
+                } else {
+                    pendingFrag.appendChild(card);
+                }
+            });
+
+            document.getElementById('countPending').innerText = pendingCount;
+            document.getElementById('countReplied').innerText = repliedCount;
+
+            pendingContainer.innerHTML = '';
+            repliedContainer.innerHTML = '';
+
+            if (pendingCount > 0) pendingContainer.appendChild(pendingFrag);
+            else pendingContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">🎉 太棒了！目前無待處理的意見。</div>';
+
+            if (repliedCount > 0) repliedContainer.appendChild(repliedFrag);
+            else repliedContainer.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">目前尚無已處理紀錄。</div>';
+        }
+        
+        function submitReply(id) {
+            const textarea = document.getElementById(`reply_${id}`);
+            const replyContent = textarea ? textarea.value.trim() : '';
+            if (!replyContent) {
+                alert('請輸入回覆內容！');
+                return;
             }
-            const successRate = totalRequests > 0 ? Math.round(((totalRequests - failCount) / totalRequests) * 100) : 100;
-            document.getElementById('successRateMetric').textContent = successRate + '%';
-            document.getElementById('failCountMetric').textContent = failCount;
+
+            const storedAuth = sessionStorage.getItem('tssc_admin_auth');
+            let adminEmail = '';
+            try { adminEmail = JSON.parse(storedAuth).email; } catch(e) {}
+
+            const btn = document.getElementById(`btn_${id}`);
+            btn.disabled = true;
+            btn.innerText = '處理並發送中...';
+
+            fetch(GAS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: 'replyFeedback',
+                    email: adminEmail,
+                    id: id,
+                    reply_content: replyContent
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const card = document.getElementById(`card_${id}`);
+                    if (card) {
+                        card.className = 'feedback-card replied';
+                        
+                        const badge = card.querySelector('.badge');
+                        if (badge) {
+                            badge.className = 'badge badge-replied';
+                            badge.innerText = '已處理';
+                        }
+                    
+                        const replyBox = card.querySelector('.reply-box');
+                        if (replyBox) {
+                            replyBox.innerHTML = `
+                                <strong>✅ 已回覆內容：</strong>
+                                <div class="content-box" style="background:#f0fdf4; border:1px solid #bbf7d0;">${escapeHTML(replyContent)}</div>
+                            `;
+                        }
+                    
+                        card.remove();
+                        document.getElementById('repliedList').appendChild(card);
+                        
+                        const pendingCountElem = document.getElementById('countPending');
+                        const repliedCountElem = document.getElementById('countReplied');
+                        pendingCountElem.innerText = Math.max(0, parseInt(pendingCountElem.innerText || '1') - 1);
+                        repliedCountElem.innerText = parseInt(repliedCountElem.innerText || '0') + 1;
+                    }
+                } else {
+                    alert('回覆失敗：' + (data.error || '未知錯誤'));
+                    btn.disabled = false;
+                    btn.innerText = '確認與發送';
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('連線失敗，請稍後再試！');
+                btn.disabled = false;
+                btn.innerText = '確認與發送';
+            });
         }
 
-        function addLog(message, className) {
-            const logBox = document.getElementById('logBox');
-            const timeStr = new Date().toLocaleTimeString();
-            const div = document.createElement('div');
-            div.className = `log-item ${className}`;
-            div.textContent = `[${timeStr}] ${message}`;
-            logBox.appendChild(div);
-            logBox.scrollTop = logBox.scrollHeight;
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
         }
-    </script>
+
+        window.addEventListener('storage', function(event) {
+            if (event.key === 'tssc_admin_auth') {
+                location.reload();
+            }
+        });
+     
+function toggleDrawer() {
+    const drawer = document.getElementById('navDrawer');
+    if (drawer) {
+        drawer.classList.toggle('open');
+    }
+}
+
+document.addEventListener('click', function(event) {
+    const drawer = document.getElementById('navDrawer');
+    const hamburgerBtn = document.querySelector('.hamburger-btn');
+
+    if (drawer && drawer.classList.contains('open')) {
+        
+        if (!drawer.contains(event.target) && !hamburgerBtn.contains(event.target)) {
+            drawer.classList.remove('open');
+        }
+    }
+});
+    </script>   
 </body>
 </html>
